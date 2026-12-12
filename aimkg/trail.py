@@ -77,10 +77,11 @@ class Trail:
         return max(queued, key=self.score)
 
     # ---- one step of the trail -------------------------------------------------------
-    def step(self) -> Step | None:
+    def step(self, entry: dict[str, Any] | None = None) -> Step | None:
+        """Research one frontier entry: the given one (follow_person), else the selected one."""
         if self.researched_today >= self.cfg["daily_budget"]:
             return None
-        entry = self.select()
+        entry = entry or self.select()
         if entry is None:
             return None
         self.store.frontier_set(entry["id"], "claimed")
@@ -92,6 +93,7 @@ class Trail:
         if r.ambiguous:   # nothing written; a teammate checks who this is
             self.store.set_status(r.person_id, "ambiguous")
             self.store.frontier_set(entry["id"], "ambiguous")
+            self.store.commit()
             return Step(r.person_id, r.sources_used, 0, 0, True)
         synthetic = bool(self.store.entity(r.person_id)["synthetic"])
         named = upkeep.write(self.store, r.drafts, synthetic)
@@ -105,7 +107,15 @@ class Trail:
                          from_id=r.person_id, fact_id=fid)
             if self.store.frontier_add(pid, why.__dict__, hops=entry["hops"] + 1) is not None:
                 added += 1
+        self.store.commit()
         return Step(r.person_id, r.sources_used, len(r.drafts), added, False)
+
+    def research_now(self, name: str, why: str) -> tuple[Step | None, str]:
+        """ask() then research that person immediately (live follow_person). Returns (step, person_id)."""
+        a = self.ask(name, why)
+        entry = next((e for e in self.store.frontier_queued() if e["person_id"] == a["person_id"]), None)
+        step = self.step(entry) if entry else None
+        return step, self.store.entity(a["person_id"])["id"]
 
     def run(self, max_steps: int) -> list[Step]:
         steps = []

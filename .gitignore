@@ -24,3 +24,11 @@ __pycache__/
 out/
 eval/runs/
 .DS_Store
+
+# Local Claude / editor / demo config
+.claude/
+.mcp.json
+CLAUDE.local.md
+.vscode/
+*.log
+*.egg-info/

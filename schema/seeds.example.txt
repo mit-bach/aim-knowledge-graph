@@ -1,0 +1,5 @@
+# Seed people for the trail: public MIT researchers, one name per line, as OpenAlex spells them.
+# Copy this file to data/seeds.txt (gitignored) and replace the placeholders with real names.
+# Pick people whose co-author networks overlap (for example one area, like robotics), so the graph connects.
+Example Researcher One
+Example Researcher Two

@@ -89,8 +89,19 @@ class AgentAPI:
         return out
 
     # ---- follow_person ---------------------------------------------------------------
-    def follow_person(self, name: str, reason: str, task_id: str | None = None) -> dict[str, Any]:
-        return self.trail.ask(name, reason)
+    def follow_person(self, name: str, reason: str, task_id: str | None = None, live: bool = False) -> dict[str, Any]:
+        """Queue the person (default), or with live=True research just them now and return their dossier."""
+        if not live:
+            return self.trail.ask(name, reason)
+        step, pid = self.trail.research_now(name, reason)
+        status = self.store.entity(pid)["status"]
+        out: dict[str, Any] = {"person_id": pid, "state": status,
+                               "new_people_on_frontier": step.new_on_frontier if step else 0}
+        if status == "researched":
+            out["dossier"] = self.read_dossier(pid, f"followed live: {reason}", task_id)
+        else:
+            out["note"] = "no confident match among MIT authors in OpenAlex; nothing was written"
+        return out
 
 
 def render(doc: dict[str, Any]) -> str:
@@ -100,7 +111,7 @@ def render(doc: dict[str, Any]) -> str:
         lines.append("  ids: " + ", ".join(f"{k} {v}" for k, v in doc["ids"].items()))
     for f in doc["facts"]:
         to = f" → [{f['to']['name'] if isinstance(f.get('to'), dict) else f['to']}]" if f.get("to") else ""
-        src = ", ".join(s["source"] for s in f["sources"] if s)
+        src = ", ".join(f"{s['source']} {s['url']}" for s in f["sources"] if s)
         since = f" ({f['since']})" if f.get("since") else ""
         val = f": {f['value']}" if f.get("value") is not None else ""
         lines.append(f"  - {f['text']}{val}{since}{to}    source: {src}")
