@@ -24,6 +24,9 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.executescript((ROOT / "schema" / "schema.sql").read_text())
 
+    def commit(self) -> None:
+        self.db.commit()
+
     # ---- entities -----------------------------------------------------------------
     def entity(self, eid: str) -> dict[str, Any] | None:
         r = self.db.execute("SELECT * FROM entities WHERE id=?", (eid,)).fetchone()

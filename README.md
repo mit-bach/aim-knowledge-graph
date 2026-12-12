@@ -18,6 +18,16 @@ pytest -q
 python scripts/demo_synthetic.py   # the trail on a made-up world, and one dossier
 ```
 
+## Run it on real data (OpenAlex)
+
+```bash
+cp schema/seeds.example.txt data/seeds.txt   # then put real seed names in it (data/ is gitignored)
+python scripts/build_mit_graph.py            # builds data/mit_graph.sqlite and out/graph.html
+python -m aimkg.api --db data/mit_graph.sqlite --html out/graph.html   # the MCP server
+```
+
+Responses are cached in `data/openalex_cache/`, so rebuilds make no requests. Register the MCP server with `claude mcp add --scope local …` so no config lands in the repo.
+
 ## What's here
 
 | Path | What | Design |
